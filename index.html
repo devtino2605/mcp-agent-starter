@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP Server & Autonomous AI Agent Starter Kit — Python + Node.js/TS</title>
+  <meta name="description" content="Zero-bloat, production-ready Python & TypeScript MCP Server boilerplate with RBAC tool auth, token-bucket rate limiting, structured stderr logging, and async background job queues." />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1526;
+      --surface-2: #131c33;
+      --border: #1f2b47;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #34d399;
+      --accent-2: #38bdf8;
+      --warn: #fbbf24;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: radial-gradient(1200px 600px at 50% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+                  radial-gradient(900px 500px at 85% 15%, rgba(52, 211, 153, 0.10), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(7, 11, 20, 0.78);
+      border-bottom: 1px solid rgba(31, 43, 71, 0.7);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .brand {
+      font-family: var(--mono); font-weight: 700; font-size: 15px; letter-spacing: -0.02em;
+      display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.7);
+    }
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; transition: color 0.15s; }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 15px;
+      text-decoration: none; cursor: pointer; border: 1px solid transparent;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #04101a;
+      box-shadow: 0 8px 28px rgba(52, 211, 153, 0.22);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 34px rgba(52, 211, 153, 0.32); }
+    .btn-secondary {
+      background: var(--surface); color: var(--text); border-color: var(--border);
+    }
+    .btn-secondary:hover { background: var(--surface-2); border-color: #2e3f68; }
+    .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 8px; }
+
+    .hero { padding: 84px 0 56px; text-align: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-family: var(--mono);
+      background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.3);
+      color: var(--accent); margin-bottom: 22px;
+    }
+    h1 {
+      font-size: clamp(34px, 5.2vw, 56px);
+      line-height: 1.08; letter-spacing: -0.03em; font-weight: 800;
+      max-width: 860px; margin: 0 auto 20px;
+    }
+    .grad {
+      background: linear-gradient(135deg, #ffffff 20%, var(--accent-2) 65%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: clamp(16px, 2vw, 19px); color: var(--muted);
+      max-width: 680px; margin: 0 auto 34px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-bottom: 42px; }
+    .compat-strip {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; color: var(--muted);
+    }
+    .compat-pill {
+      padding: 6px 12px; border-radius: 8px; background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    section { padding: 56px 0; }
+    .section-title {
+      font-size: clamp(24px, 3vw, 34px); font-weight: 750; letter-spacing: -0.02em;
+      text-align: center; margin-bottom: 12px;
+    }
+    .section-sub {
+      text-align: center; color: var(--muted); max-width: 620px; margin: 0 auto 38px; font-size: 15px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px;
+    }
+    .card h3 { font-size: 17px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .card p { font-size: 14px; color: var(--muted); }
+    .icon-tag {
+      font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12); color: var(--accent-2); border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .code-shell {
+      background: #050811; border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; max-width: 880px; margin: 0 auto;
+    }
+    .code-tabs {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 14px;
+    }
+    .tab-btns { display: flex; gap: 8px; }
+    .tab-btn {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      font-family: var(--mono); font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--surface-2); color: var(--accent); border-color: var(--border);
+    }
+    pre {
+      padding: 20px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.55;
+      color: #cfe0ff;
+    }
+    .code-pane { display: none; }
+    .code-pane.active { display: block; }
+
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px; max-width: 780px; margin: 0 auto;
+    }
+    .price-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 30px; display: flex; flex-direction: column;
+    }
+    .price-card.featured {
+      border-color: rgba(52, 211, 153, 0.55);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.2), 0 18px 44px rgba(0, 0, 0, 0.45);
+    }
+    .price-label { font-family: var(--mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+    .price-amount { font-size: 42px; font-weight: 800; margin: 10px 0 4px; letter-spacing: -0.03em; }
+    .price-amount span { font-size: 16px; color: var(--muted); font-weight: 500; }
+    .price-list { list-style: none; margin: 22px 0 28px; flex: 1; display: grid; gap: 10px; font-size: 14px; color: #cbd5e1; }
+    .price-list li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+
+    .checkout-box {
+      max-width: 760px; margin: 38px auto 0;
+      background: linear-gradient(180deg, var(--surface) 0%, #0b1222 100%);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 28px;
+    }
+    .switch-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .pill-toggle {
+      flex: 1; min-width: 150px; padding: 10px 14px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      font-family: var(--mono); font-size: 13px; cursor: pointer; text-align: center;
+    }
+    .pill-toggle.active {
+      border-color: var(--accent); color: var(--text); background: rgba(52, 211, 153, 0.1);
+    }
+    .wallet-display {
+      background: #050811; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; margin: 14px 0;
+    }
+    .wallet-addr { font-family: var(--mono); font-size: 13px; word-break: break-all; color: var(--accent-2); }
+    .steps { display: grid; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+    .toast {
+      display: inline-block; margin-left: 8px; font-size: 12px; font-family: var(--mono);
+      color: var(--accent); opacity: 0; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+
+    .faq { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+    details {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;
+    }
+    summary { font-weight: 600; cursor: pointer; font-size: 15px; }
+    details p { margin-top: 10px; font-size: 14px; color: var(--muted); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 34px 0; text-align: center;
+      color: var(--muted); font-size: 13px; margin-top: 40px;
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .hero { padding-top: 56px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#"><span class="dot"></span>mcp-agent-starter</a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#preview">Code Preview</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#checkout" class="btn btn-primary btn-sm">Get Instant Access</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge">v1.0 • Python 3.11+ &amp; Node.js 18+ / TypeScript • Zero Bloat</div>
+      <h1><span class="grad">Ship Production MCP Servers &amp; Autonomous AI Agents in 15 Minutes.</span></h1>
+      <p class="subtitle">
+        Skip weeks of plumbing stdio framing, auth, rate limiting, and timeout crashes.
+        Get clean, zero-dependency Python &amp; TypeScript MCP boilerplates wired for Claude Desktop, Cursor, and Gemini CLI.
+      </p>
+      <div class="cta-row">
+        <a href="#checkout" class="btn btn-primary">Buy Starter Kit — $19 USDC</a>
+        <a href="#preview" class="btn btn-secondary">Inspect the Code</a>
+      </div>
+      <div class="compat-strip">
+        <span class="compat-pill">Claude Desktop Ready</span>
+        <span class="compat-pill">Cursor .cursor/mcp.json</span>
+        <span class="compat-pill">Gemini CLI Ready</span>
+        <span class="compat-pill">Zero Runtime Dependencies</span>
+        <span class="compat-pill">Direct Base &amp; Solana USDC</span>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title">Everything You Need to Move From Prototype to Production</h2>
+      <p class="section-sub">Most MCP tutorials break the moment you add long-running agent tools or real traffic. Every production guard is built in.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3><span class="icon-tag">AUTH</span> Constant-Time Token &amp; RBAC</h3>
+          <p>Timing-safe API key verification with per-tool scopes (<code>tools:read</code>, <code>jobs:write</code>, <code>admin</code>) plus an <code>open</code> mode for instant local dev.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-tag">LIMIT</span> Token-Bucket Rate Limiter</h3>
+          <p>Per-caller, per-tool burst control returning structured JSON-RPC <code>-32029</code> errors with exact <code>retry_after_sec</code> backoff hints.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-tag">QUEUE</span> Async Background Job Queue</h3>
+          <p>Stop hitting MCP tool timeouts. Return a <code>job_id</code> immediately, execute with bounded concurrency &amp; exponential retries, and poll results cleanly.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-tag">LOGS</span> Stderr-Only Structured JSON</h3>
+          <p>Never corrupt <code>stdout</code> JSON-RPC frames again. Single-line JSON logs with latency metrics and automatic secret redaction.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-tag">DUAL</span> Python + TypeScript Parity</h3>
+          <p>Identical architecture in both Python 3.11+ (with stdlib unit tests) and strict TypeScript + pre-built zero-dep ESM Node.js.</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-tag">CONFIG</span> Drop-In IDE Templates</h3>
+          <p>Copy-paste JSON configs for Claude Desktop, Cursor, and Gemini CLI—plus a 5-minute Quickstart and production hardening checklist.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="preview">
+      <h2 class="section-title">Clean, Zero-Bloat Architecture</h2>
+      <p class="section-sub">Readable, auditable standard-library code you can extend in minutes.</p>
+      <div class="code-shell">
+        <div class="code-tabs">
+          <div class="tab-btns">
+            <button class="tab-btn active" onclick="showTab('py', this)">python/server.py</button>
+            <button class="tab-btn" onclick="showTab('ts', this)">node/src/server.ts</button>
+            <button class="tab-btn" onclick="showTab('cfg', this)">configs/cursor_mcp.json</button>
+          </div>
+          <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">MIT-style commercial use</span>
+        </div>
+        <div id="tab-py" class="code-pane active">
+<pre># Register an async autonomous agent job handler in 3 lines
+server.job_queue.register_handler("extract_metrics", handle_extract_metrics)
+
+# Built-in per-tool RBAC + token-bucket rate limiting on every call
+principal = self.authorizer.authenticate(token, required_scope="jobs:write")
+remaining = self.rate_limiter.consume(f"{principal.client_id}:{tool_name}")
+record = self.job_queue.submit(task_type, job_payload, created_by=principal.client_id)</pre>
+        </div>
+        <div id="tab-ts" class="code-pane">
+<pre>// Strict TypeScript + ready-to-run zero-dep dist/server.mjs
+this.jobQueue.registerHandler("extract_metrics", async (payload) => {
+  // Runs asynchronously with bounded concurrency, retries &amp; TTL eviction
+  return computeMetrics(payload.values);
+});
+
+const principal = this.authorizer.authenticate(token, scopeMap[toolName]);
+const remaining = this.rateLimiter.consume(`${principal.clientId}:${toolName}`);</pre>
+        </div>
+        <div id="tab-cfg" class="code-pane">
+<pre>{
+  "mcpServers": {
+    "mcp-agent-starter-node": {
+      "command": "node",
+      "args": ["${workspaceFolder}/node-mcp-server/dist/server.mjs"],
+      "env": {
+        "MCP_AUTH_MODE": "token",
+        "MCP_API_KEYS": "cursor_dev_key:tools:read|jobs:write",
+        "MCP_DEFAULT_TOKEN": "cursor_dev_key"
+      }
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <h2 class="section-title">One-Time Payment. Own the Code Forever.</h2>
+      <p class="section-sub">No subscriptions. No SaaS lock-in. Pay directly with USDC on Base or Solana.</p>
+      <div class="pricing-grid">
+        <div class="price-card featured">
+          <span class="price-label">Solo Developer</span>
+          <div class="price-amount">$19 <span>USDC</span></div>
+          <p style="font-size:14px;color:var(--muted)">Best for indie hackers &amp; solo AI engineers.</p>
+          <ul class="price-list">
+            <li>Full Python 3.11+ MCP Server + Unit Tests</li>
+            <li>Full TypeScript + Zero-Dep ESM Node.js Server</li>
+            <li>Claude Desktop, Cursor &amp; Gemini CLI Configs</li>
+            <li>README, 5-Min Quickstart &amp; Security Checklist</li>
+            <li>Commercial use for unlimited personal projects</li>
+          </ul>
+          <a href="#checkout" class="btn btn-primary" onclick="selectTier(19, 'Solo Developer')">Select Solo — $19 USDC</a>
+        </div>
+
+        <div class="price-card">
+          <span class="price-label">Team / Agency</span>
+          <div class="price-amount">$29 <span>USDC</span></div>
+          <p style="font-size:14px;color:var(--muted)">Best for studios &amp; client AI deployments.</p>
+          <ul class="price-list">
+            <li>Everything in the Solo Developer License</li>
+            <li>Unlimited team seats &amp; client deliverables</li>
+            <li>White-label rights for commercial agent builds</li>
+            <li>Priority v1.x updates &amp; new tool patterns</li>
+            <li>Direct GitHub repo invite for your org</li>
+          </ul>
+          <a href="#checkout" class="btn btn-secondary" onclick="selectTier(29, 'Team / Agency')">Select Team — $29 USDC</a>
+        </div>
+      </div>
+
+      <div id="checkout" class="checkout-box">
+        <h3 style="font-size:20px;margin-bottom:6px;">Direct USDC Crypto Checkout (Zero Fees / Instant)</h3>
+        <p style="font-size:14px;color:var(--muted);margin-bottom:18px;">
+          Choose your license tier and network below, send the exact USDC amount, and receive the ZIP + private repo invite.
+        </p>
+
+        <div class="switch-row">
+          <button id="tier-19" class="pill-toggle active" onclick="selectTier(19, 'Solo Developer')">Solo License — $19 USDC</button>
+          <button id="tier-29" class="pill-toggle" onclick="selectTier(29, 'Team / Agency')">Team License — $29 USDC</button>
+        </div>
+
+        <div class="switch-row">
+          <button id="net-base" class="pill-toggle active" onclick="selectNetwork('base')">Base (USDC • ERC-20)</button>
+          <button id="net-sol" class="pill-toggle" onclick="selectNetwork('solana')">Solana (USDC • SPL)</button>
+        </div>
+
+        <div class="wallet-display">
+          <div>
+            <div id="wallet-label" style="font-size:12px;color:var(--muted);margin-bottom:4px;">Send exactly <strong style="color:var(--text)">19 USDC</strong> on <strong style="color:var(--text)">Base</strong> to:</div>
+            <div id="wallet-address" class="wallet-addr">0x5137c33a731194ed2447ab46869ee8077fef6246</div>
+          </div>
+          <div>
+            <button class="btn btn-secondary btn-sm" onclick="copyWallet()">Copy Address</button>
+            <span id="copy-toast" class="toast">Copied!</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;">
+          <a id="pay-uri-btn" class="btn btn-primary" href="#">Open in Wallet (19 USDC)</a>
+          <a id="claim-btn" class="btn btn-secondary" href="https://github.com/devtino2605" target="_blank" rel="noopener">Submit Tx Hash for Instant Delivery →</a>
+        </div>
+
+        <div class="steps">
+          <div>1. Send <strong id="step-amount" style="color:var(--text)">19 USDC</strong> on <strong id="step-net" style="color:var(--text)">Base</strong> using Phantom, MetaMask, Coinbase Wallet, or Solflare.</div>
+          <div>2. Copy your transaction hash and click <em>Submit Tx Hash</em> (or DM <code>@devtino2605</code>) with your GitHub username or email.</div>
+          <div>3. Receive the complete download ZIP + GitHub repository access.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <div class="faq">
+        <details>
+          <summary>Why zero runtime dependencies?</summary>
+          <p>MCP stdio servers run as subprocesses inside Claude Desktop, Cursor, and Gemini CLI. Zero external runtime dependencies means instant cold starts, zero supply-chain bloat, and no broken virtualenv or <code>node_modules</code> path issues.</p>
+        </details>
+        <details>
+          <summary>Can I swap in the official MCP SDK or Redis later?</summary>
+          <p>Yes. Auth, rate limiting, structured logging, and the background job queue are cleanly isolated modules. You can keep the zero-dep stdio core or drop these modules straight into Streamable HTTP / SSE servers or Redis-backed workers.</p>
+        </details>
+        <details>
+          <summary>How fast is delivery after paying in USDC?</summary>
+          <p>Base and Solana USDC settle in seconds. Once you submit your transaction hash, delivery is verified on-chain with zero KYC or payment-processor delays.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Built by <strong>@devtino2605</strong> • MCP Server &amp; Autonomous AI Agent Starter Kit v1.0
+    </div>
+  </footer>
+
+  <script>
+    const WALLETS = {
+      base: {
+        name: "Base",
+        address: "0x5137c33a731194ed2447ab46869ee8077fef6246",
+        usdcContract: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        chainId: 8453
+      },
+      solana: {
+        name: "Solana",
+        address: "9m4izwZ6ma5xPmhMG2Xbfqt7xaSBSB3jYD5b28c5JRax",
+        usdcMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+      }
+    };
+
+    let currentAmount = 19;
+    let currentTier = "Solo Developer";
+    let currentNet = "base";
+
+    function showTab(id, btn) {
+      document.querySelectorAll(".code-pane").forEach((el) => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach((el) => el.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function selectTier(amount, label) {
+      currentAmount = amount;
+      currentTier = label;
+      document.getElementById("tier-19").classList.toggle("active", amount === 19);
+      document.getElementById("tier-29").classList.toggle("active", amount === 29);
+      renderCheckout();
+    }
+
+    function selectNetwork(net) {
+      currentNet = net;
+      document.getElementById("net-base").classList.toggle("active", net === "base");
+      document.getElementById("net-sol").classList.toggle("active", net === "solana");
+      renderCheckout();
+    }
+
+    function renderCheckout() {
+      const cfg = WALLETS[currentNet];
+      document.getElementById("wallet-label").innerHTML =
+        `Send exactly <strong style="color:var(--text)">${currentAmount} USDC</strong> on <strong style="color:var(--text)">${cfg.name}</strong> to:`;
+      document.getElementById("wallet-address").textContent = cfg.address;
+      document.getElementById("step-amount").textContent = `${currentAmount} USDC`;
+      document.getElementById("step-net").textContent = cfg.name;
+
+      const payBtn = document.getElementById("pay-uri-btn");
+      if (currentNet === "solana") {
+        const memo = encodeURIComponent(`MCP Starter Kit - ${currentTier}`);
+        payBtn.href = `solana:${cfg.address}?amount=${currentAmount}&spl-token=${cfg.usdcMint}&label=MCP%20Starter%20Kit&message=${memo}`;
+        payBtn.textContent = `Pay ${currentAmount} USDC via Solana Pay`;
+      } else {
+        // EIP-681 Base USDC ERC-20 transfer URI (6 decimals)
+        const units = currentAmount * 1000000;
+        payBtn.href = `ethereum:${cfg.usdcContract}@${cfg.chainId}/transfer?address=${cfg.address}&uint256=${units}`;
+        payBtn.textContent = `Pay ${currentAmount} USDC on Base`;
+      }
+    }
+
+    function copyWallet() {
+      const addr = document.getElementById("wallet-address").textContent;
+      navigator.clipboard.writeText(addr).then(() => {
+        const toast = document.getElementById("copy-toast");
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1800);
+      });
+    }
+
+    renderCheckout();
+  </script>
+</body>
+</html>
